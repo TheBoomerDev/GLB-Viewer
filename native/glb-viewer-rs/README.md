@@ -11,6 +11,7 @@ A tiny **native Rust** GLB/glTF viewer — the "VLC for GLB" spike tracked in
 - Interactive orbit (left drag), pan (right/middle drag), wheel zoom, `R` reset,
   `W` wireframe, `+/-` zoom, `Esc`/`Q` quit.
 - Headless modes for CI and automation: `--info` and `--screenshot out.ppm`.
+- When started without a model path, opens a native file chooser for `.glb` and `.gltf` files (using `zenity`).
 
 ## Build & run
 

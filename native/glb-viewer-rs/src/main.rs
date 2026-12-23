@@ -12,6 +12,7 @@ use std::f32::consts::PI;
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::Path;
+use std::process::Command;
 use std::time::Instant;
 
 #[derive(Clone, Copy, Debug)]
@@ -130,17 +131,43 @@ fn load_scene<P: AsRef<Path>>(path: P) -> Result<Scene, Box<dyn std::error::Erro
     let scene = doc.default_scene().or_else(|| doc.scenes().next());
     if let Some(scene) = scene {
         for node in scene.nodes() {
-            collect_node(&node, &root, &buffers, &mut tris, &mut bmin, &mut bmax, &mut vertices, &mut skipped_prims);
+            collect_node(
+                &node,
+                &root,
+                &buffers,
+                &mut tris,
+                &mut bmin,
+                &mut bmax,
+                &mut vertices,
+                &mut skipped_prims,
+            );
         }
     } else {
         for node in doc.nodes() {
-            collect_node(&node, &root, &buffers, &mut tris, &mut bmin, &mut bmax, &mut vertices, &mut skipped_prims);
+            collect_node(
+                &node,
+                &root,
+                &buffers,
+                &mut tris,
+                &mut bmin,
+                &mut bmax,
+                &mut vertices,
+                &mut skipped_prims,
+            );
         }
     }
     if tris.is_empty() {
-        return Err("no triangle geometry found (supported: GLB/glTF TRIANGLES, STRIP, FAN)".into());
+        return Err(
+            "no triangle geometry found (supported: GLB/glTF TRIANGLES, STRIP, FAN)".into(),
+        );
     }
-    Ok(Scene { tris, bmin, bmax, vertices, skipped_prims })
+    Ok(Scene {
+        tris,
+        bmin,
+        bmax,
+        vertices,
+        skipped_prims,
+    })
 }
 
 fn collect_node(
@@ -158,7 +185,10 @@ fn collect_node(
     if let Some(mesh) = node.mesh() {
         for prim in mesh.primitives() {
             let mode = prim.mode();
-            if !matches!(mode, Mode::Triangles | Mode::TriangleStrip | Mode::TriangleFan) {
+            if !matches!(
+                mode,
+                Mode::Triangles | Mode::TriangleStrip | Mode::TriangleFan
+            ) {
                 *skipped += 1;
                 continue;
             }
@@ -182,8 +212,12 @@ fn collect_node(
             *vertices += wpos.len();
             for &p in &wpos {
                 for k in 0..3 {
-                    if p[k] < bmin[k] { bmin[k] = p[k]; }
-                    if p[k] > bmax[k] { bmax[k] = p[k]; }
+                    if p[k] < bmin[k] {
+                        bmin[k] = p[k];
+                    }
+                    if p[k] > bmax[k] {
+                        bmax[k] = p[k];
+                    }
                 }
             }
             let mut push = |ia: u32, ib: u32, ic: u32| {
@@ -287,7 +321,16 @@ struct ScreenVert {
     z: f32,
 }
 
-fn project(p: [f32; 3], pos: [f32; 3], f: [f32; 3], r: [f32; 3], u: [f32; 3], w: usize, h: usize, fovy: f32) -> Option<ScreenVert> {
+fn project(
+    p: [f32; 3],
+    pos: [f32; 3],
+    f: [f32; 3],
+    r: [f32; 3],
+    u: [f32; 3],
+    w: usize,
+    h: usize,
+    fovy: f32,
+) -> Option<ScreenVert> {
     let rel = sub(p, pos);
     let x = dot(rel, r);
     let y = dot(rel, u);
@@ -309,7 +352,15 @@ fn project(p: [f32; 3], pos: [f32; 3], f: [f32; 3], r: [f32; 3], u: [f32; 3], w:
     })
 }
 
-fn render(scene: &Scene, cam: &Camera, w: usize, h: usize, wireframe: bool, fb: &mut [u32], zbuf: &mut [f32]) {
+fn render(
+    scene: &Scene,
+    cam: &Camera,
+    w: usize,
+    h: usize,
+    wireframe: bool,
+    fb: &mut [u32],
+    zbuf: &mut [f32],
+) {
     fb.fill(0x0010151c);
     zbuf.fill(f32::INFINITY);
     let (pos, f, r, u) = cam.basis();
@@ -320,7 +371,9 @@ fn render(scene: &Scene, cam: &Camera, w: usize, h: usize, wireframe: bool, fb: 
         verts.push(project(t.c, pos, f, r, u, w, h, cam.fovy));
     }
     for (i, t) in scene.tris.iter().enumerate() {
-        let (Some(a), Some(b), Some(c)) = (verts[i * 3], verts[i * 3 + 1], verts[i * 3 + 2]) else { continue };
+        let (Some(a), Some(b), Some(c)) = (verts[i * 3], verts[i * 3 + 1], verts[i * 3 + 2]) else {
+            continue;
+        };
         let minx = a.x.min(b.x).min(c.x).floor().max(0.0) as i64;
         let maxx = a.x.max(b.x).max(c.x).ceil().min((w - 1) as f32) as i64;
         let miny = a.y.min(b.y).min(c.y).floor().max(0.0) as i64;
@@ -423,10 +476,27 @@ fn write_ppm(path: &str, fb: &[u32], w: usize, h: usize) -> std::io::Result<()> 
     Ok(())
 }
 
+fn pick_model() -> Option<String> {
+    let output = Command::new("zenity")
+        .args([
+            "--file-selection",
+            "--title=Abrir modelo 3D",
+            "--file-filter=Modelos 3D | *.glb *.gltf",
+            "--file-filter=Todos los ficheros | *",
+        ])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let selected = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    (!selected.is_empty()).then_some(selected)
+}
+
 fn usage() {
     println!(
         "glb-viewer-native {} — lightweight Linux GLB/glTF viewer\n\
-\nUSAGE:\n  glb-viewer [OPTIONS] <model.glb|model.gltf>\n\
+\nUSAGE:\n  glb-viewer [OPTIONS] [model.glb|model.gltf]\n\
 \nOPTIONS:\n  --width <px>         Window/screenshot width   [default: 1024]\n  --height <px>        Window/screenshot height  [default: 768]\n  --wireframe          Start with wireframe overlay\n  --screenshot <out.ppm>  Render one frame to a PPM file and exit (no X11 needed)\n  --info               Print model statistics and exit (no X11 needed)\n  -h, --help           Show this help\n\
 \nCONTROLS (window):\n  Left drag: orbit   Right/Middle drag: pan   Wheel: zoom\n  R: reset view   W: wireframe   +/-: zoom   Esc/Q: quit",
         env!("CARGO_PKG_VERSION")
@@ -486,9 +556,15 @@ fn main() {
         }
         i += 1;
     }
-    let Some(path) = path else {
-        usage();
-        std::process::exit(2);
+    let Some(path) = path.or_else(|| {
+        if info_only || screenshot.is_some() {
+            eprintln!("a model path is required for --info and --screenshot");
+            std::process::exit(2);
+        }
+        pick_model()
+    }) else {
+        eprintln!("no se seleccionó ningún modelo");
+        return;
     };
     width = width.clamp(160, 4096);
     height = height.clamp(120, 4096);
@@ -528,7 +604,12 @@ fn main() {
                 eprintln!("error writing {out}: {e}");
                 std::process::exit(1);
             }
-            eprintln!("screenshot {}x{} -> {out} (render {:.1} ms)", width, height, tr.elapsed().as_secs_f64() * 1000.0);
+            eprintln!(
+                "screenshot {}x{} -> {out} (render {:.1} ms)",
+                width,
+                height,
+                tr.elapsed().as_secs_f64() * 1000.0
+            );
         }
         return;
     }
@@ -538,12 +619,15 @@ fn main() {
     let mut window = match Window::new("GLB Viewer Native", width, height, opts) {
         Ok(w) => w,
         Err(e) => {
-            eprintln!("could not open X11 window: {e}\nTry --screenshot out.ppm for headless rendering.");
+            eprintln!(
+                "could not open X11 window: {e}\nTry --screenshot out.ppm for headless rendering."
+            );
             std::process::exit(1);
         }
     };
     let _ = window.set_target_fps(60);
-    let _ = window.set_title(&format!(
+    let _ =
+        window.set_title(&format!(
         "GLB Viewer Native — {} | drag orbit · RMB pan · wheel zoom · R reset · W wire · Esc quit",
         Path::new(&path).file_name().and_then(|s| s.to_str()).unwrap_or("model")
     ));
@@ -557,7 +641,10 @@ fn main() {
     let mut had_middle = false;
     let mut last_size = (width, height);
 
-    while window.is_open() && !window.is_key_down(Key::Escape) && !window.is_key_pressed(Key::Q, KeyRepeat::No) {
+    while window.is_open()
+        && !window.is_key_down(Key::Escape)
+        && !window.is_key_pressed(Key::Q, KeyRepeat::No)
+    {
         let (cw, ch) = window.get_size();
         if cw != last_size.0 || ch != last_size.1 {
             width = cw.clamp(160, 4096);
