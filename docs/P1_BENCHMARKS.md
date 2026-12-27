@@ -139,30 +139,20 @@ A future benchmark report should publish:
 This document is the benchmark protocol. It does not claim that the benchmarks have been run or that any performance target has been achieved.
 
 
-## Native runtime comparison (research addition)
+## V2 native runtime comparison (required development track)
 
-Issue [#42](https://github.com/VeloraTech/GLB-Viewer/issues/42) proposes comparing the existing browser-hosted desktop workflow with a possible native runtime. This is an additional benchmark track, not evidence that a native rewrite has been selected.
+V2 begins with a standalone native application for Windows, Linux and macOS. Benchmarking is part of runtime implementation, not a later research add-on. The current V1 browser-hosted desktop workflow is the baseline; native builds must be compared against it at each meaningful milestone. The architecture decision remains evidence-led: native Rust, hybrid and lighter browser alternatives should be compared where appropriate.
 
-For each implementation, record:
-- Cold process start to first interactive frame.
-- Number of spawned processes and their roles.
-- Total resident memory across the full application process tree, not only the launcher.
-- Idle CPU after the scene settles, measured over a fixed interval.
-- Peak CPU and memory during file read, parse, upload, and rendering.
-- GPU memory and utilization where the platform exposes reliable measurements.
-- Time to open the same small, medium, and large GLB fixtures.
-- Frame-time distribution while orbiting, including p50, p95, and spikes.
-- Shutdown time and whether child processes/resources are released.
-- Whether the model is still correct: geometry, materials, textures, transforms, hierarchy, and animations supported by the implementation.
+For each implementation, record cold start to first interactive frame; complete process tree and process count; total resident memory; idle/peak CPU; GPU utilization/memory where reliable; load time to first visible model; frame-time p50/p95 and spikes; shutdown/resource cleanup; and feature/visual correctness.
 
 ### Fair comparison rules
 
-- Use the exact same model files, machine, OS build, display resolution, and comparable visual quality.
-- Separate cold-start from warm-start results.
-- Measure the complete process tree. A launcher that starts a browser or WebView must include those child processes in the total.
-- Do not compare a low-quality native render with a high-quality browser render without documenting the quality difference.
+- Use identical models, machines, OS builds, display settings and comparable visual quality.
+- Separate cold and warm runs; measure the entire process tree.
 - Repeat runs and report medians and ranges.
-- Test both integrated graphics and constrained CPU/RAM configurations.
-- Treat GPU compute as an experiment. Measure transfer, synchronization, and dispatch overhead before claiming a gain.
+- Test Windows, Linux and macOS independently; do not infer support from a successful build on one OS.
+- Include constrained CPU/RAM/storage configurations and integrated graphics.
+- Repeat comparisons as rendering, workspace, animation and plugin capabilities are added; record the cost of each major subsystem.
+- Measure transfer, synchronization and dispatch overhead before claiming GPU compute gains.
 
-Do not set hard acceptance numbers until a repeatable baseline has been collected.
+Do not set hard acceptance numbers until a repeatable V1 baseline has been collected. The first V2 benchmark report should establish those baselines before proposing thresholds.

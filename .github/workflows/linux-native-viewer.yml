@@ -29,29 +29,45 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Run Rust tests
+        run: cargo test --locked
       - name: Build release binary
         run: cargo build --release --locked
       - name: Headless smoke test (parse + render)
         run: |
-          ./target/release/glb-viewer --info ../../sample/ring.glb
+          ./target/release/glb-viewer --info ../../sample/ring.glb | tee /tmp/ring-info.json
+          grep -q '"triangles":11232' /tmp/ring-info.json
           ./target/release/glb-viewer --width 960 --height 720 --screenshot /tmp/ring.ppm ../../sample/ring.glb
           test -s /tmp/ring.ppm
+          head -c 2 /tmp/ring.ppm | grep -q 'P6'
       - name: X11 window smoke test
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb
           set +e
           timeout 4 xvfb-run -a ./target/release/glb-viewer --width 640 --height 480 ../../sample/ring.glb
           rc=$?
           set -e
           test "$rc" = 124
-      - name: Build .deb and AppImage
+      - name: Build and inspect Debian package
         run: |
           VERSION=0.1.0 packaging/build_deb.sh
-          VERSION=0.1.0 packaging/build_appimage.sh
-          APPIMAGE_EXTRACT_AND_RUN=1 ./dist/glb-viewer-0.1.0-x86_64.AppImage --info ../../sample/ring.glb
-      - uses: actions/upload-artifact@v4
+          dpkg-deb --info dist/glb-viewer_0.1.0_amd64.deb
+          dpkg-deb --contents dist/glb-viewer_0.1.0_amd64.deb | grep -q './usr/bin/glb-viewer'
+      - name: Upload Debian package
+        uses: actions/upload-artifact@v4
         with:
-          name: glb-viewer-linux-0.1.0
-          path: |
-            native/glb-viewer-rs/dist/glb-viewer_0.1.0_amd64.deb
-            native/glb-viewer-rs/dist/glb-viewer-0.1.0-x86_64.AppImage
+          name: glb-viewer-linux-deb-0.1.0
+          path: native/glb-viewer-rs/dist/glb-viewer_0.1.0_amd64.deb
+          if-no-files-found: error
+      - name: Build and inspect AppImage
+        run: |
+          VERSION=0.1.0 bash packaging/build_appimage.sh
+          test -x dist/glb-viewer-0.1.0-x86_64.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 ./dist/glb-viewer-0.1.0-x86_64.AppImage --info ../../sample/ring.glb
+      - name: Upload AppImage
+        uses: actions/upload-artifact@v4
+        with:
+          name: glb-viewer-linux-appimage-0.1.0
+          path: native/glb-viewer-rs/dist/glb-viewer-0.1.0-x86_64.AppImage
+          if-no-files-found: error

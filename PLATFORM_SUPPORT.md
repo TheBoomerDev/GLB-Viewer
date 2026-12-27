@@ -1,6 +1,6 @@
 # Platform Support
 
-GLB Viewer v1.1.2 has two ways to use it: the Windows desktop workflow and the browser-based viewer. They have different setup and network requirements.
+GLB Viewer v1.1.5 has two ways to use it: the Windows desktop workflow and the browser-based viewer. They have different setup and network requirements.
 
 ## At a glance
 
@@ -39,7 +39,7 @@ The browser viewer uses the project's local Three.js files when opened from the 
 
 ## Downloads and releases
 
-The current stable release is **v1.1.2**. The [latest GitHub release](https://github.com/VeloraTech/GLB-Viewer/releases/latest) is the source of truth for release notes and available packages. The Windows installer is attached to releases that publish it; other platforms currently use the browser viewer.
+The current stable release is **v1.1.5**. The [latest GitHub release](https://github.com/VeloraTech/GLB-Viewer/releases/latest) is the source of truth for release notes and available packages. The Windows installer is attached to releases that publish it; other platforms currently use the browser viewer.
 
 ## Platform support questions
 
@@ -53,6 +53,8 @@ If you test GLB Viewer on another browser or operating system, please report:
 [Report a platform issue](https://github.com/VeloraTech/GLB-Viewer/issues).
 
 
-## Native Linux prototype
+## V2 native desktop direction
 
-`native/glb-viewer-rs/` is an experimental Rust/X11 viewer with a CPU z-buffer renderer. It builds a `.deb` and an AppImage and can be launched directly on a `.glb`/`.gltf` path; it does not yet provide desktop **Open With** registration or textures/animation. See its [README](native/glb-viewer-rs/README.md). The stable browser viewer remains the supported Linux path.
+V2 starts with a standalone native application targeting Windows, Linux and macOS from the beginning. The existing `native/glb-viewer-rs/` implementation is an experimental Linux/X11 prototype, not a stable native release and not evidence of completed multi-OS support. V2 will establish repeatable V1 performance baselines and compare native startup, process count, memory, CPU/GPU use, loading, frame times and cleanup throughout implementation.
+
+The native runtime and core workspace come before animation timeline authoring, modeling, physics/simulation, plugins and ecosystem work. Android APK and iOS IPA are future possibilities, not part of the initial desktop target. See [ROADMAP.md](ROADMAP.md), [native runtime research](docs/LIGHTWEIGHT_RUNTIME_RESEARCH.md) and the [prototype README](native/glb-viewer-rs/README.md). Until V2 is released, the stable browser viewer remains the supported Linux and macOS path.

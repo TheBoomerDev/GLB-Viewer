@@ -8,13 +8,84 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; width: 100%; overflow: hidden; background: #111; color: #eee; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
   #canvas { width: 100vw; height: 100vh; display: block; }
+  #canvas.pan-mode { cursor:grab; }
+  #canvas.pan-mode:active { cursor:grabbing; }
 
   /* Overlay UI */
   #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; display: flex; flex-direction: column; }
-  #toolbar { position: absolute; top: 12px; left: 12px; display: flex; gap: 8px; pointer-events: auto; z-index: 20; }
-  #toolbar button { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.35); color: #eee; padding: 8px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; backdrop-filter: blur(4px); }
-  #toolbar button:hover { background: rgba(255,255,255,0.25); }
-  #toolbar button.active { background: rgba(0,150,255,0.35); border-color: rgba(0,150,255,0.6); }
+  #toolbar { position:fixed; top:50%; left:14px; transform:translateY(-50%); width:204px; max-height:calc(100vh - 28px); display:flex; flex-direction:column; overflow:hidden; pointer-events:auto; z-index:45; border:1px solid rgba(255,255,255,.12); border-radius:13px; background:rgba(24,26,30,.97); color:#edf0f4; box-shadow:0 16px 42px rgba(0,0,0,.38); backdrop-filter:blur(18px); }
+  .toolbar-header { flex:0 0 52px; min-height:52px; display:flex; align-items:center; justify-content:space-between; padding:0 11px; border-bottom:1px solid rgba(255,255,255,.09); background:rgba(255,255,255,.025); }
+  .toolbar-brand { display:flex; align-items:center; gap:9px; min-width:0; }
+  .toolbar-brand-mark { width:28px; height:28px; display:grid; place-items:center; border:1px solid rgba(229,155,82,.42); border-radius:8px; background:rgba(229,155,82,.13); color:#f0b36e; font:700 14px/1 system-ui,sans-serif; }
+  .toolbar-brand-copy { display:flex; flex-direction:column; gap:2px; }
+  .toolbar-brand-copy strong { font-size:12px; line-height:1.1; letter-spacing:.01em; }
+  .toolbar-brand-copy small { color:#8993a1; font-size:8px; line-height:1; font-weight:700; letter-spacing:.16em; }
+  #toolbar #toolbar-toggle { width:27px; height:27px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.1); border-radius:7px; background:rgba(255,255,255,.045); color:#aeb7c4; cursor:pointer; font-size:17px; }
+  #toolbar #toolbar-toggle:hover { color:#fff; background:rgba(255,255,255,.1); }
+  #toolbar-actions { min-height:0; overflow-y:auto; padding:7px; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.18) transparent; }
+  .toolbar-group { padding:5px 0 7px; }
+  .toolbar-group + .toolbar-group { border-top:1px solid rgba(255,255,255,.075); }
+  .toolbar-group h2 { padding:3px 8px 6px; color:#7f8997; font-size:9px; line-height:1; font-weight:750; letter-spacing:.14em; text-transform:uppercase; }
+  #toolbar .toolbar-group button { width:100%; min-height:34px; display:flex; align-items:center; gap:10px; padding:0 9px; border:1px solid transparent; border-radius:7px; background:transparent; color:#c8ced7; text-align:left; font:500 11px/1.2 system-ui,sans-serif; cursor:pointer; transition:background .14s ease,border-color .14s ease,color .14s ease; }
+  #toolbar .toolbar-group button:hover,#toolbar .toolbar-group button:focus-visible { background:rgba(255,255,255,.075); color:#fff; outline:none; }
+  #toolbar .toolbar-group button:focus-visible { border-color:rgba(229,155,82,.6); }
+  #toolbar .toolbar-group button.active { background:rgba(229,155,82,.13); border-color:rgba(229,155,82,.28); color:#f2b36e; }
+  #toolbar .toolbar-action-icon { width:19px; height:19px; flex:0 0 19px; display:grid; place-items:center; color:#8f9baa; pointer-events:none; }
+  #toolbar .toolbar-group button.active .toolbar-action-icon { color:#f2b36e; }
+  #toolbar .toolbar-action-icon svg { width:18px; height:18px; display:block; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
+  #toolbar .toolbar-action-label { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #toolbar .toolbar-control { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  #toolbar #glb-compression { width:100%; height:30px; margin:0 0 4px; padding:0 9px; border:1px solid rgba(255,255,255,.1); border-radius:7px; background:#292d33; color:#dce1e8; font:500 10px system-ui,sans-serif; cursor:pointer; }
+  #toolbar.is-collapsed { width:48px; }
+  #toolbar.is-collapsed .toolbar-header { justify-content:center; padding:0; }
+  #toolbar.is-collapsed .toolbar-brand { display:none; }
+  #toolbar.is-collapsed #toolbar-actions { padding:7px 5px; overflow-y:auto; }
+  #toolbar.is-collapsed .toolbar-group { padding:4px 0; }
+  #toolbar.is-collapsed .toolbar-group h2 { display:none; }
+  #toolbar.is-collapsed .toolbar-group + .toolbar-group { border-top:1px solid rgba(255,255,255,.08); }
+  #toolbar.is-collapsed .toolbar-group button { width:36px; height:36px; min-height:36px; justify-content:center; padding:0; }
+  #toolbar.is-collapsed .toolbar-action-label,#toolbar.is-collapsed #glb-compression { display:none; }
+  #toolbar.is-collapsed .toolbar-action-icon { width:20px; height:20px; flex-basis:20px; }
+  body.light #toolbar { background:rgba(249,250,252,.98); color:#222; border-color:rgba(0,0,0,.13); }
+  body.light .toolbar-header { border-color:rgba(0,0,0,.09); background:rgba(0,0,0,.018); }
+  body.light .toolbar-brand-mark { color:#9a5b20; border-color:rgba(170,105,42,.35); background:rgba(170,105,42,.1); }
+  body.light .toolbar-brand-copy small,body.light .toolbar-group h2 { color:#7b8490; }
+  body.light #toolbar #toolbar-toggle { color:#444; border-color:rgba(0,0,0,.12); background:rgba(0,0,0,.035); }
+  body.light #toolbar .toolbar-group button { color:#454d58; }
+  body.light #toolbar .toolbar-group button:hover,body.light #toolbar .toolbar-group button:focus-visible { color:#171b20; background:rgba(0,0,0,.055); }
+  body.light #toolbar .toolbar-group button.active { color:#955b24; background:rgba(170,105,42,.1); border-color:rgba(170,105,42,.28); }
+  body.light #toolbar .toolbar-group button.active .toolbar-action-icon { color:#955b24; }
+  body.light #toolbar #glb-compression { color:#222; border-color:rgba(0,0,0,.13); background:#f1f3f5; }
+  @media (max-width:700px) { #toolbar { left:8px; width:184px; max-height:calc(100vh - 16px); } #toolbar.is-collapsed { width:44px; } }
+  @media (prefers-reduced-motion: reduce) { #toolbar button { transition:none !important; } }
+  #validation-dialog { pointer-events:auto; position:fixed; inset:0; margin:auto; max-width:min(760px,calc(100vw - 32px)); max-height:84vh; overflow:hidden; }
+  #validation-dialog::backdrop { background:rgba(0,0,0,.58); backdrop-filter:blur(3px); }
+  #validation-dialog > #validation-findings { overflow:auto; overscroll-behavior:contain; }
+  #model-inspection { display:grid; grid-template-columns:minmax(92px,.72fr) minmax(0,1.28fr); align-items:start; gap:8px 12px; margin:0; }
+  #model-inspection dt { min-width:0; color:#9da7b4; font-size:11px; line-height:1.45; }
+  #model-inspection dd { min-width:0; margin:0; color:#f0f2f5; font-size:12px; line-height:1.45; font-weight:550; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+  .inspect-detail-list { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); align-items:start; gap:7px 12px; margin:0; padding:10px 11px; border:1px solid rgba(255,255,255,.085); border-radius:8px; background:rgba(255,255,255,.025); }
+  .inspect-detail-list dt { min-width:0; color:#929cab; font-size:11px; line-height:1.45; }
+  .inspect-detail-list dd { min-width:0; margin:0; color:#edf0f4; font-size:11px; line-height:1.45; font-weight:600; text-align:right; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+  .inspect-detail-stack { display:flex; flex-direction:column; gap:7px; }
+  .inspect-detail-card { padding:10px 11px; border:1px solid rgba(255,255,255,.085); border-radius:8px; background:rgba(255,255,255,.025); }
+  .inspect-detail-card .inspect-detail-list { padding:0; border:0; background:transparent; }
+  .inspect-detail-card .inspect-card-title { margin-bottom:8px; color:#dce2ea; font-size:11px; font-weight:650; }
+  .inspect-morph-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 10px; align-items:center; }
+  .inspect-morph-row + .inspect-morph-row { margin-top:9px; padding-top:9px; border-top:1px solid rgba(255,255,255,.07); }
+  .inspect-morph-row label { min-width:0; color:#aab3bf; font-size:11px; overflow-wrap:anywhere; }
+  .inspect-morph-row output { color:#edf0f4; font-size:11px; font-variant-numeric:tabular-nums; }
+  .inspect-morph-row input { grid-column:1/-1; width:100%; accent-color:#e59b52; }
+  body.light .inspect-detail-list,body.light .inspect-detail-card { border-color:rgba(0,0,0,.09); background:rgba(0,0,0,.018); }
+  body.light .inspect-detail-list dt,body.light .inspect-morph-row label { color:#68717e; }
+  body.light .inspect-detail-list dd,body.light .inspect-detail-card .inspect-card-title,body.light .inspect-morph-row output { color:#252a31; }
+
+  body.light #toolbar { background:rgba(249,250,252,.97); color:#222; border-color:rgba(0,0,0,.14); }
+  body.light #toolbar button:hover,body.light #toolbar button:focus-visible { background:rgba(0,0,0,.06); border-color:rgba(0,0,0,.1); }
+  body.light #toolbar button.is-expanded,body.light #toolbar button.active { background:rgba(170,105,42,.12); border-color:rgba(170,105,42,.38); }
+  body.light #toolbar #glb-compression { color:#222; border-color:rgba(0,0,0,.14); background:rgba(0,0,0,.04); }
+  body.light #model-inspection dt { color:#626b78; }
+  body.light #model-inspection dd { color:#222; }
 
   /* Loading overlay */
   #loading { position: absolute; inset: 0; background: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: auto; z-index: 30; transition: opacity 0.3s; }
@@ -75,7 +146,7 @@
   body.light .editor-panel button { color:#222; border-color:rgba(0,0,0,.14); background:rgba(0,0,0,.045); }
   body.light .editor-panel input[type=number] { color:#222; border-color:rgba(0,0,0,.16); background:#fff; }
   body.light .editor-panel input[type=range] { accent-color:#426fa8; }
-  @media (max-width:700px) { .editor-panel { top:64px; right:62px; width:min(340px,calc(100vw - 78px)); height:calc(100vh - 88px); max-width:calc(100vw - 70px); } }
+  @media (max-width:700px) { .editor-panel { top:64px; right:62px; width:min(340px,calc(100vw - 78px)); height:calc(100vh - 88px); max-width:calc(100vw - 70px); } #toolbar { top:50%; left:8px; max-height:calc(100vh - 16px); max-width:calc(100vw - 70px); } #toolbar button { flex-basis:36px; width:36px; height:36px; } #toolbar button.is-expanded::before { flex-basis:36px; width:36px; } #model-inspection { grid-template-columns:minmax(76px,.68fr) minmax(0,1.32fr); gap:7px 9px; } }
   #workspace-main { position:fixed; top:96px; right:70px; width:340px; height:min(620px,calc(100vh - 120px)); min-width:280px; min-height:220px; max-width:calc(100vw - 90px); max-height:calc(100vh - 24px); display:flex; flex-direction:column; overflow:hidden; resize:both; border:1px solid rgba(255,255,255,.16); border-radius:9px; background:rgba(29,31,35,.97); color:#eee; pointer-events:auto; z-index:35; backdrop-filter:blur(16px); box-shadow:0 18px 48px rgba(0,0,0,.38); font-size:12px; }
   #workspace-main[hidden] { display:none; }
   #workspace-header { min-height:42px; flex:0 0 42px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; border-bottom:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.035); cursor:grab; touch-action:none; user-select:none; }
@@ -118,7 +189,7 @@
   body.light #workspace-main h3,body.light #selected-name,body.light #scene-hint,body.light .workspace-note,body.light .light-control { color:#626b78; }
   body.light #transform-form input,body.light .light-control input[type=number] { color:#222; border-color:rgba(0,0,0,.16); background:#fff; }
   body.light [data-tooltip]::after { background:#fff; color:#222; border-color:rgba(0,0,0,.14); }
-  @media (max-width:700px) { #workspace-main { top:64px; right:62px; width:min(340px,calc(100vw - 78px)); height:calc(100vh - 88px); max-width:calc(100vw - 70px); } #toolbar { left:8px; top:8px; gap:5px; flex-wrap:wrap; max-width:calc(100vw - 70px); } #toolbar button { padding:7px 9px; font-size:11px; } #scene-panel { right:8px; } }
+  @media (max-width:700px) { #workspace-main { top:64px; right:62px; width:min(340px,calc(100vw - 78px)); height:calc(100vh - 88px); max-width:calc(100vw - 70px); } #scene-panel { right:8px; } }
 
 
   /* P1 command mode */
@@ -177,14 +248,17 @@
 <div id="canvas"></div>
 
 <div id="ui">
-  <div id="toolbar">
-    <button id="bg-toggle" title="Toggle dark/light background">Dark</button>
-    <button id="screenshot" title="Screenshot">Screenshot</button>
-    <button id="file-picker-btn" title="Open GLB, glTF, OBJ or STL">Open Model</button>
-    <button id="diagnostics-btn" title="Download local performance diagnostics">Diagnostics</button><button id="validate-model-btn" title="Run local glTF structural validation" disabled>Validate</button><label for="glb-compression" class="toolbar-control">GLB compression</label><select id="glb-compression" aria-label="GLB compression" title="Choose GLB export compression"><option value="none">None</option><option value="meshopt">Meshopt</option></select><button id="export-glb-btn" title="Export a new GLB copy">Export GLB</button><button id="export-obj-btn" title="Export geometry as OBJ">Export OBJ</button><button id="export-stl-btn" title="Export geometry as STL">Export STL</button><button id="projection-toggle" title="Switch camera projection">Perspective</button>
-    <button id="orbit-preview-btn" title="Rotate the model automatically">Orbit Preview</button><button id="pan-mode-btn" title="Drag the model to reposition it">Pan</button><button id="reset-model-position-btn" title="Reset model position">Reset position</button><button id="frame-all-btn">Frame All</button><button id="view-front-btn">Front</button><button id="view-right-btn">Right</button><button id="view-top-btn">Top</button>
-    <input type="file" id="file-input" accept=".glb,.gltf,.obj,.stl,.mtl,.bin,.png,.jpg,.jpeg,.webp,.ktx2" multiple>
-  </div>
+  <aside id="toolbar" aria-label="Viewport tools">
+    <header class="toolbar-header"><div class="toolbar-brand"><span class="toolbar-brand-mark" aria-hidden="true">V</span><span class="toolbar-brand-copy"><strong>Viewport</strong><small>TOOLS</small></span></div><button id="toolbar-toggle" type="button" aria-expanded="true" aria-controls="toolbar-actions" aria-label="Collapse toolbar" title="Collapse toolbar"><span class="toolbar-toggle-icon" aria-hidden="true">‹</span></button></header>
+    <div id="toolbar-actions">
+      <section class="toolbar-group" aria-label="File"><h2>File</h2><button id="file-picker-btn" data-toolbar-action title="Open GLB, glTF, OBJ or STL" aria-label="Open model">Open model</button><button id="screenshot" data-toolbar-action title="Capture viewport screenshot" aria-label="Screenshot">Screenshot</button></section>
+      <section class="toolbar-group" aria-label="Export"><h2>Export</h2><label for="glb-compression" class="toolbar-control">GLB compression</label><select id="glb-compression" aria-label="GLB compression" title="Choose GLB export compression"><option value="none">Compression: none</option><option value="meshopt">Compression: Meshopt</option></select><button id="export-glb-btn" data-toolbar-action title="Export a new GLB copy" aria-label="Export GLB">Export GLB</button><button id="export-obj-btn" data-toolbar-action title="Export geometry as OBJ" aria-label="Export OBJ">Export OBJ</button><button id="export-stl-btn" data-toolbar-action title="Export geometry as STL" aria-label="Export STL">Export STL</button></section>
+      <section class="toolbar-group" aria-label="Camera"><h2>Camera</h2><button id="projection-toggle" data-toolbar-action title="Switch camera projection" aria-label="Camera projection">Perspective</button><button id="frame-all-btn" data-toolbar-action title="Frame the complete model" aria-label="Frame all">Frame all</button><button id="view-front-btn" data-toolbar-action title="Front view" aria-label="Front view">Front</button><button id="view-right-btn" data-toolbar-action title="Right view" aria-label="Right view">Right</button><button id="view-top-btn" data-toolbar-action title="Top view" aria-label="Top view">Top</button></section>
+      <section class="toolbar-group" aria-label="Interaction"><h2>Interaction</h2><button id="orbit-preview-btn" data-toolbar-action title="Rotate the model automatically" aria-label="Orbit preview">Orbit preview</button><button id="pan-mode-btn" data-toolbar-action title="Drag the model to reposition it" aria-label="Pan mode">Pan</button><button id="reset-model-position-btn" data-toolbar-action title="Reset model position" aria-label="Reset position">Reset position</button></section>
+      <section class="toolbar-group" aria-label="Utilities"><h2>Utilities</h2><button id="bg-toggle" data-toolbar-action title="Toggle dark/light background" aria-label="Toggle background">Dark background</button><button id="diagnostics-btn" data-toolbar-action title="Download local performance diagnostics" aria-label="Diagnostics">Diagnostics</button><button id="validate-model-btn" data-toolbar-action title="Run local glTF structural validation" aria-label="Validate model" disabled>Validate model</button></section>
+      <input type="file" id="file-input" accept=".glb,.gltf,.obj,.stl,.mtl,.bin,.png,.jpg,.jpeg,.webp,.ktx2" multiple>
+    </div>
+  </aside>
 
   <dialog id="validation-dialog" aria-labelledby="validation-title" style="max-width:min(760px,calc(100vw - 32px));max-height:84vh;margin:auto;padding:0;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:#202329;color:#f2f3f5;box-shadow:0 24px 80px rgba(0,0,0,.55)">
     <div style="padding:16px 18px;border-bottom:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:space-between;gap:16px"><div><h2 id="validation-title" style="font-size:15px">Khronos glTF Validator</h2><p id="validation-summary" style="margin-top:4px;color:#aeb5c1;font-size:12px">Official Khronos conformance and resource validation</p></div><button id="validation-close" type="button" style="border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:6px 10px;background:rgba(255,255,255,.08);color:inherit">Close</button></div>
@@ -275,9 +349,9 @@
           <div class="material-texture-row"><label class="light-control">Emissive <input id="material-emissive-texture" type="file" accept="image/*" disabled></label><button id="clear-material-emissive-texture" type="button" disabled>Clear</button></div></section><section class="workspace-view" data-view="inspect" hidden>
         <h3>Model inspection</h3>
         <dl id="model-inspection">Open a model to inspect it.</dl>
-        <h3 style="margin-top:14px">Morph targets</h3><div id="morph-target-inspector" class="workspace-note">No morph targets detected.</div>
-        <h3 style="margin-top:14px">Skeleton</h3><p id="skeleton-summary" class="workspace-note">No skinned meshes detected.</p><button id="skeleton-toggle" type="button" disabled>Show skeleton</button>
-        <h3 style="margin-top:14px">UV channels</h3><p id="uv-summary" class="workspace-note">No UV attributes detected.</p>
+        <h3 style="margin-top:14px">Morph targets</h3><div id="morph-target-inspector" class="inspect-detail-stack"><p class="workspace-note">No morph targets detected.</p></div>
+        <h3 style="margin-top:14px">Skeleton</h3><dl id="skeleton-summary" class="inspect-detail-list"><dt>Skinned meshes</dt><dd>0</dd><dt>Bones</dt><dd>0</dd><dt>Status</dt><dd>None detected</dd></dl><button id="skeleton-toggle" type="button" disabled>Show skeleton</button>
+        <h3 style="margin-top:14px">UV channels</h3><dl id="uv-summary" class="inspect-detail-list"><dt>Channels</dt><dd>None detected</dd></dl>
         <h3 style="margin-top:14px">Geometry details</h3><div id="geometry-inspection" class="workspace-note">Open a model to inspect mesh attributes.</div>
         <button id="bounds-toggle" type="button" disabled>Show bounding box</button>
         <h3 style="margin-top:14px">Viewport diagnostics</h3><dl id="viewport-diagnostics" class="workspace-note">Waiting for renderer measurements.</dl>
@@ -736,6 +810,15 @@ function setWorkspaceView(name) {
 }
 workspaceButtons.forEach((button) => button.addEventListener('click', () => {
   const panel = workspacePanels.get(button.dataset.workspace);
+  if (button.dataset.workspace === 'materials' && currentModel) {
+    const selected = sceneStore.getSelection();
+    if (!selected?.isMesh) {
+      let firstMesh = null;
+      currentModel.traverse(object => { if (!firstMesh && object.isMesh && object.material) firstMesh = object; });
+      if (firstMesh) selectObject(firstMesh);
+    }
+    syncMaterialControls();
+  }
   if (panel && !panel.hidden) {
     workspaceManager.close(button.dataset.workspace);
     if (activeWorkspacePanel === panel) activeWorkspacePanel = null;
@@ -864,7 +947,7 @@ function syncOrbitUi() {
   document.getElementById('orbit-controls').hidden = !active;
   document.getElementById('orbit-pause').textContent = paused ? 'Resume' : 'Pause';
   document.getElementById('orbit-status').textContent = paused ? 'Paused' : 'Rotating';
-  document.getElementById('orbit-preview-btn').textContent = active ? 'Orbit Active' : 'Orbit Preview';
+  setToolbarButtonLabel('orbit-preview-btn',active ? 'Orbit Active' : 'Orbit Preview');
   commandPalette?.refresh();
 }
 function startOrbitPreview() {
@@ -883,8 +966,14 @@ orbitPreview = new OrbitPreview({ THREE, camera, controls, getModel: () => curre
 const viewportWorkspace = new ViewportWorkspace({ THREE, scene, camera, controls, renderer, getModel: () => currentModel, getSelection: () => sceneStore.getSelection() });
 function setPanMode(enabled) {
   panMode=Boolean(enabled); controls.enabled=!panMode;
+  renderer.domElement.classList.toggle('pan-mode',panMode);
+  // The renderer canvas is nested inside #canvas; mirror the mode on its host
+  // so viewport-level cursor inspection and hit testing stay consistent.
+  document.getElementById('canvas').classList.toggle('pan-mode',panMode);
   const button=document.getElementById('pan-mode-btn');
-  button.classList.toggle('active',panMode); button.textContent=panMode?'Pan: On':'Pan';
+  button.classList.toggle('active',panMode);
+  button.setAttribute('aria-pressed',String(panMode));
+  setToolbarButtonLabel('pan-mode-btn',panMode?'Pan mode on':'Pan mode');
 }
 function modelWorldCenter(){
   if(!currentModel)return new THREE.Vector3();
@@ -1144,7 +1233,7 @@ function setCameraProjection(orthographic) {
   viewportWorkspace.camera=next;transformGizmo.camera=next;orbitPreview.camera=next;
   if(viewportInteraction)viewportInteraction.camera=next;
   controls.update();
-  document.getElementById('projection-toggle').textContent=useOrthographic?'Orthographic':'Perspective';
+  setToolbarButtonLabel('projection-toggle',useOrthographic?'Orthographic':'Perspective');
   renderer.render(scene,activeCamera);
 }
 function stepZoom(direction) {
@@ -1394,34 +1483,33 @@ function updateInspection() {
   panel.replaceChildren(...rows.flatMap(([k,v])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=String(v);return[dt,dd];}));
   const morphPanel = document.getElementById('morph-target-inspector');
   morphPanel.replaceChildren();
-  if (!morphTargets.length) morphPanel.textContent = 'No morph targets detected.';
+  if (!morphTargets.length) { const empty=document.createElement('p'); empty.className='workspace-note'; empty.textContent='No morph targets detected.'; morphPanel.append(empty); }
   else morphTargets.forEach(target => {
-    const row = document.createElement('label'); row.className = 'light-control';
-    const heading = document.createElement('span'); heading.className = 'range-line';
-    const name = document.createElement('span'); name.textContent = (target.meshName || 'Mesh') + ' · ' + target.name;
-    const output = document.createElement('output'); output.textContent = Number(target.influence).toFixed(2);
-    heading.append(name, output);
-    const input = document.createElement('input'); input.type = 'range'; input.min = '-1'; input.max = '1'; input.step = '0.01'; input.value = String(target.influence);
-    input.addEventListener('input', () => { target.mesh.morphTargetInfluences[target.index] = Number(input.value); output.textContent = Number(input.value).toFixed(2); markDirty(); });
-    row.append(heading, input); morphPanel.append(row);
+    const row=document.createElement('div'); row.className='inspect-morph-row';
+    const name=document.createElement('label'); name.textContent=(target.meshName||'Mesh')+' · '+target.name;
+    const output=document.createElement('output'); output.textContent=Number(target.influence).toFixed(2);
+    const input=document.createElement('input'); input.type='range'; input.min='-1'; input.max='1'; input.step='0.01'; input.value=String(target.influence); input.setAttribute('aria-label',name.textContent);
+    input.addEventListener('input',()=>{target.mesh.morphTargetInfluences[target.index]=Number(input.value);output.textContent=Number(input.value).toFixed(2);markDirty();});
+    row.append(name,output,input); morphPanel.append(row);
   });
-  document.getElementById('skeleton-summary').textContent = skinnedMeshes ? skinnedMeshes + ' skinned mesh(es) · ' + bones.length + ' bone(s).' : 'No skinned meshes detected.';
-  document.getElementById('skeleton-toggle').disabled = !skinnedMeshes;
-  document.getElementById('uv-summary').textContent = uvSets.length ? uvSets.join(' · ') : 'No UV attributes detected.';
-  const geometryPanel = document.getElementById('geometry-inspection');
+  const skeletonPanel=document.getElementById('skeleton-summary');
+  const skeletonRows=[['Skinned meshes',skinnedMeshes],['Bones',bones.length],['Status',skinnedMeshes?'Available':'None detected']];
+  skeletonPanel.replaceChildren(...skeletonRows.flatMap(([key,value])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=String(value);return[dt,dd];}));
+  document.getElementById('skeleton-toggle').disabled=!skinnedMeshes;
+  const uvPanel=document.getElementById('uv-summary');
+  const uvRows=[['Channels',uvSets.length?uvSets.join(', '):'None detected'],['Channel count',uvSets.length]];
+  uvPanel.replaceChildren(...uvRows.flatMap(([key,value])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=String(value);return[dt,dd];}));
+  const geometryPanel=document.getElementById('geometry-inspection');
   geometryPanel.replaceChildren();
-  geometryDetails.forEach(detail => {
-    const row = document.createElement('p');
-    const flags = [
-      detail.indexed ? 'indexed' : 'non-indexed',
-      detail.hasNormals ? 'normals' : 'no normals',
-      detail.hasTangents ? 'tangents' : null,
-      detail.hasVertexColors ? 'vertex colors' : null,
-      detail.uvChannels.length ? detail.uvChannels.join('/') : 'no UVs',
-      detail.skinned ? 'skinned' : null
-    ].filter(Boolean);
-    row.textContent = (detail.name || 'Mesh') + ' · ' + detail.geometryType + ' · ' + detail.vertices.toLocaleString() + ' vertices · ' + detail.triangles.toLocaleString() + ' triangles · ' + flags.join(', ') + ' · ' + detail.groups + ' groups';
-    geometryPanel.append(row);
+  if(!geometryDetails.length)geometryPanel.textContent='No geometry details available.';
+  geometryDetails.forEach(detail=>{
+    const card=document.createElement('section'); card.className='inspect-detail-card';
+    const title=document.createElement('p'); title.className='inspect-card-title'; title.textContent=detail.name||'Mesh';
+    const flags=[detail.indexed?'Indexed':'Non-indexed',detail.hasNormals?'Normals':'No normals',detail.hasTangents?'Tangents':null,detail.hasVertexColors?'Vertex colors':null,detail.uvChannels.length?detail.uvChannels.join(', '):'No UVs',detail.skinned?'Skinned':null].filter(Boolean);
+    const values=[['Geometry type',detail.geometryType],['Vertices',detail.vertices.toLocaleString()],['Triangles',detail.triangles.toLocaleString()],['Attributes',flags.join(' · ')],['Groups',detail.groups]];
+    const list=document.createElement('dl'); list.className='inspect-detail-list';
+    list.append(...values.flatMap(([key,value])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=String(value);return[dt,dd];}));
+    card.append(title,list); geometryPanel.append(card);
   });
   document.getElementById('bounds-toggle').disabled = !currentModel;
   updateViewportDiagnostics();
@@ -1500,7 +1588,7 @@ function setBackground(mode) {
   state.background = mode;
   document.body.classList.toggle('light', mode === 'light');
   environmentManager.setDefaultBackground(new THREE.Color(mode === 'light' ? 0xf5f5f5 : 0x111111));
-  document.getElementById('bg-toggle').textContent = mode === 'light' ? 'Light' : 'Dark';
+  setToolbarButtonLabel('bg-toggle',mode === 'light' ? 'Light' : 'Dark');
 }
 
 function applyLoadedModel(gltf, requestId, fileName, fileSize, loadStartedAt, onCleanup, savedBlob, savedUrl, validationSource = null) {
@@ -2767,10 +2855,19 @@ document.getElementById('validate-model-btn').addEventListener('click', async ()
     });
     download.disabled = false;
   } catch (error) {
-    summary.textContent = 'Validation could not complete.';
+    const message = error?.message || String(error);
+    summary.textContent = 'Validation could not complete · Khronos Validator unavailable or failed.';
     const item = document.createElement('li');
-    item.textContent = error?.message || String(error);
+    item.textContent = message;
     findings.appendChild(item);
+    currentValidationReport = {
+      validator: 'Khronos glTF Validator',
+      status: 'failed',
+      asset: currentValidationSource?.name || 'model',
+      error: message,
+      generatedAt: new Date().toISOString()
+    };
+    download.disabled = false;
   } finally {
     button.disabled = !currentValidationSource;
   }
@@ -2787,6 +2884,71 @@ document.getElementById('validation-download').addEventListener('click', () => {
 });
 document.getElementById('validation-close').addEventListener('click', () => document.getElementById('validation-dialog').close());
 document.getElementById('validation-dialog').addEventListener('click', (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
+document.getElementById('validation-dialog').addEventListener('cancel', () => {
+  // Keep native Escape dismissal available; never trap focus after a failed validation.
+  document.getElementById('validate-model-btn').focus({ preventScroll: true });
+});
+const toolbarIcons = {
+  'bg-toggle':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
+  'screenshot':'<path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/>',
+  'file-picker-btn':'<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10h18"/>',
+  'diagnostics-btn':'<path d="M3 12h3l2-6 4 12 3-9 2 3h4"/>',
+  'validate-model-btn':'<path d="m5 12 4 4L19 6"/><path d="M21 12a9 9 0 1 1-2.64-6.36"/>',
+  'export-glb-btn':'<path d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 17v3h16v-3"/>',
+  'export-obj-btn':'<path d="m12 3 9 5v8l-9 5-9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  'export-stl-btn':'<path d="m12 3 9 5-9 5-9-5Z"/><path d="M3 8v8l9 5 9-5V8m-9 5v8"/>',
+  'projection-toggle':'<path d="M3 7 12 3l9 4-9 4Z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>',
+  'orbit-preview-btn':'<path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/>',
+  'pan-mode-btn':'<path d="M8 11V5a2 2 0 0 1 4 0v5-2a2 2 0 0 1 4 0v3-1a2 2 0 0 1 4 0v5c0 4-2 7-6 7h-2c-2 0-3-1-4-3l-3-4a2 2 0 0 1 3-2l2 2"/>',
+  'reset-model-position-btn':'<path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/>',
+  'frame-all-btn':'<path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/><path d="M8 8h8v8H8z"/>',
+  'view-front-btn':'<path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="2.5"/>',
+  'view-right-btn':'<path d="M4 4v16h16"/><path d="m10 8 6 4-6 4"/>',
+  'view-top-btn':'<path d="M4 12h16M12 4v16"/><circle cx="12" cy="12" r="7"/>'
+};
+const toolbar=document.getElementById('toolbar');
+const toolbarToggle=document.getElementById('toolbar-toggle');
+const toolbarActions=document.getElementById('toolbar-actions');
+const toolbarStorageKey='glb-viewer-toolbar-collapsed';
+function setToolbarButtonLabel(id,label) {
+  const button=document.getElementById(id);
+  const labelNode=button?.querySelector('.toolbar-action-label');
+  if(labelNode)labelNode.textContent=label;
+  if(button)button.setAttribute('aria-label',label);
+}
+function setToolbarCollapsed(collapsed) {
+  toolbar.classList.toggle('is-collapsed',collapsed);
+  toolbarToggle.setAttribute('aria-expanded',String(!collapsed));
+  toolbarToggle.setAttribute('aria-label',collapsed?'Expand toolbar':'Collapse toolbar');
+  toolbarToggle.title=collapsed?'Expand toolbar':'Collapse toolbar';
+  toolbarToggle.querySelector('.toolbar-toggle-icon').textContent=collapsed?'›':'‹';
+  try { localStorage.setItem(toolbarStorageKey,collapsed?'1':'0'); } catch {}
+}
+try { setToolbarCollapsed(localStorage.getItem(toolbarStorageKey)==='1'); } catch { setToolbarCollapsed(false); }
+toolbarToggle.addEventListener('click',()=>setToolbarCollapsed(!toolbar.classList.contains('is-collapsed')));
+toolbar.querySelectorAll('#toolbar-actions button[data-toolbar-action]').forEach(button=>{
+  const label=button.textContent.trim();
+  const icon=document.createElement('span');
+  icon.className='toolbar-action-icon';
+  icon.setAttribute('aria-hidden','true');
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.innerHTML=toolbarIcons[button.id]||'<circle cx="12" cy="12" r="8"/>';
+  icon.appendChild(svg);
+  const text=document.createElement('span');
+  text.className='toolbar-action-label';
+  text.textContent=label;
+  button.replaceChildren(icon,text);
+  button.dataset.toolbarLabel=label;
+  button.setAttribute('aria-label',button.getAttribute('aria-label')||button.title||label);
+});
+toolbar.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-toolbar-action]');
+  if(!button||!toolbar.contains(button))return;
+});
+document.addEventListener('pointerdown',event=>{
+  if(!toolbar.contains(event.target))toolbar.querySelectorAll('#toolbar-actions > button.is-expanded').forEach(button=>button.classList.remove('is-expanded'));
+});
 document.getElementById('diagnostics-btn').addEventListener('click', () => {
   const gl = renderer.getContext();
   const navigation = performance.getEntriesByType('navigation')[0] || null;

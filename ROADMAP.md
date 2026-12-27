@@ -1,123 +1,81 @@
 # GLB Viewer Roadmap
 
-This roadmap distinguishes what exists today from work that is still being researched. A roadmap item is not a delivery promise until it has been scoped, implemented, tested, and released.
+Roadmap items are plans, not completed capabilities, until implemented, tested on target platforms and released.
 
-## V1 — View and inspect
+## V1 — Browser-based viewer and focused editing
 
-**Current stable release: v1.1.2 (17 December 2026).**
+**Current stable release: [v1.1.5](https://github.com/VeloraTech/GLB-Viewer/releases/tag/v1.1.5) (19 December 2026).**
 
-The V1 experience provides:
-- GLB model loading and viewport inspection.
-- Orbit controls for rotate, zoom, and pan, with Perspective / Orthographic projection and front/right/top camera presets.
-- Material inspection and preview editing for base color, metalness, roughness, opacity, and transparency, including while Wireframe or Normals shading is active.
-- A browser demo with viewport controls, object selection, transforms, lighting, material editing, mesh statistics, and edited GLB export.
-- Model information and supported screenshot/inspection tools.
-- Windows desktop launcher and GLB **Open With** integration.
-- Browser-based viewing for other supported platforms.
-- A local-first model workflow and optional adaptive performance foundations.
+V1 remains the supported browser-based product and Windows desktop launcher workflow. It provides GLB/glTF viewing and inspection, camera controls, material preview/editing, OBJ/STL import and geometry-only export in the full local viewer, undoable scene operations, animation clip inspection/playback, optional lossless Meshopt compression, a private local MCP server with 20 tools, Windows installer/Open With integration, and browser viewing on supported platforms.
 
-Recent v1.x releases have also added editor foundations and workspace capabilities. See [CHANGELOG.md](CHANGELOG.md) for the complete history of every published release tag.
+V1 remains available while V2 is developed. V2 architecture work must not destabilize the released V1 workflow.
 
-## V2 — The useful 20% (in progress, not complete)
+## V2 — Standalone native application first
 
-**V2 is not complete.** Some editor foundations and early editing controls exist, but the broader V2 direction remains under development and validation. Do not interpret the presence of an editor panel or a partial workflow as completion of the V2 roadmap.
+**V2 starts with the standalone native application.** The native runtime is the first V2 deliverable and the foundation for heavier editor capabilities. It is not a side experiment or a later packaging exercise.
 
-The intention is to identify the small set of model-adjustment workflows people repeatedly need when they inspect, present, or make a quick change to a GLB — without recreating a full 3D production suite.
+Animation timelines, modeling, physics/simulation and plugins can increase CPU, memory, GPU and startup costs. Establish a lightweight application architecture and measure its resource footprint before adding those systems.
 
-### V2 workstreams
+### V2.0 — Native runtime, multi-OS foundation and benchmarks
 
-- **V2.0 — Core workspace and scene editing:** workspace foundations, scene state, selection, reversible commands, resource lifecycle, transforms, duplication, deletion, and drag-and-drop hierarchy reparenting. The current v1.1.2 release includes the core adjustment workflows; broader V2 work remains separate.
-- **V2.1 — Animation workflow:** animation clip/track inspection and playback controls (select, play, pause, stop, seek, speed and loop) are implemented in v1.1.2. Deeper timeline editing remains future work.
-- **V2.2 — Physics and simulation exploration:** investigate whether any lightweight physics or simulation workflow is genuinely useful for the product. Not committed.
-- **V2.3 — Modeling and quick adjustments:** practical hierarchy operations, transforms, duplicate/delete, and supported PBR material edits are implemented. Advanced mesh sculpting/topology editing is explicitly out of scope for this focused editor.
-- **V2.4 — Plugin/runtime architecture:** investigate a safe, maintainable extension boundary and the cost of loading extensions. Not complete.
-- **V2.5 — Ecosystem and workflow polish:** evaluate reusable workflows, presets, interoperability, and distribution. Not complete.
-- **V2.x — Advanced capabilities:** future possibilities only; no fixed scope or delivery date.
+Build a genuinely standalone desktop application that opens and renders local GLB/glTF files without requiring a browser process or WebView as its core runtime.
 
-These workstreams are not all scheduled, and their ordering may change as user feedback and technical validation improve.
+**First-class desktop targets from the beginning: Windows, Linux and macOS.** Share model loading, scene, rendering and application logic where practical; isolate OS-specific windowing, input, filesystem integration, packaging, updates and file associations behind clear platform boundaries.
 
+The existing Linux Rust/X11 renderer is an experimental starting point only. It is not the final architecture, does not establish feature parity and does not make Linux a completed V2 platform. Evaluate windowing and rendering dependencies against all three desktop OSes before committing deeply to a platform-specific implementation.
 
-## Interoperability delivery track
+**Benchmark while building, not after.** V1's browser-based desktop workflow is the reference baseline. At each meaningful native milestone:
+1. Establish repeatable performance baselines for the existing viewer.
+2. Improve the native prototype's GLB/glTF rendering capabilities.
+3. Benchmark native rendering against the browser-based V1 application.
+4. Measure cold startup, first interactive frame, process count, total process-tree RAM, idle/peak CPU, GPU use where measurable, model load time, frame-time distribution and shutdown/resource cleanup.
+5. Test identical models, machines, display settings and comparable visual quality, including modest hardware.
+6. Use evidence to decide whether to continue with native Rust, a hybrid architecture or a lighter alternative runtime.
 
-### Phase 4A — OBJ/STL import and geometry export
+Do not claim native is faster or lighter based on language choice or a single prototype measurement. Publish repeatable results with environment, model fixtures, medians, ranges and limitations. See [P1 benchmark specification](docs/P1_BENCHMARKS.md) and [performance measurement guide](docs/performance-benchmarks.md).
 
-Phase 4A is implemented in the current release and adds format interoperability to the full local viewer without changing the GLB-centered workflow:
+**V2.0 acceptance direction:** standalone application shell and native rendering path on Windows/Linux/macOS; local model opening and essential viewport interaction; predictable resource cleanup; shared architecture with isolated platform integrations; automated build/test coverage for all three desktop targets plus real-platform smoke tests; repeatable V1-versus-native benchmark reports on constrained and recommended hardware; documented support and installation/file-opening experience per OS.
 
-- Import OBJ and STL files locally.
-- Resolve OBJ companion MTL files and their selected local texture resources; external network texture references are blocked.
-- Export edited geometry as OBJ or binary STL.
-- Keep GLB export as the common conversion target when the source format is OBJ or STL.
-- Keep animation and richer glTF material data on the GLB/glTF path; OBJ/STL exports are geometry-only.
+Set numerical performance thresholds only after collecting a trustworthy V1 baseline.
 
-## Phase 4B — compressed GLB export
+### V2.1 — Core workspace validation
 
-The v1.1.2 release includes:
-- Opt-in, lossless `EXT_meshopt_compression` export for eligible vertex attributes, triangle/index streams, and animation accessors.
-- An offline Meshopt v0.18 encoder matched to the bundled decoder, run in a module worker to avoid blocking the viewer UI.
-- Round-trip decoding and Khronos glTF Validator checks for generated compressed GLBs.
+After the native runtime is stable, validate and port the core workspace: scene hierarchy and selection; transforms, visibility, rename, duplicate, delete and reparent; undo/redo and resource lifecycle; material inspection and supported PBR editing; diagnostics and export. Existing V1 foundations are references, not proof that the native workspace is complete.
 
-Meshopt is the compressed export mode in this release. Draco and KTX2/Basis remain supported import/decode paths; compressed Draco/KTX2 export is not claimed.
+### V2.2 — Animation and timeline authoring
 
-## Phase 4C — local MCP and agent workflows
+Build clip/track inspection, timeline, playhead, scrubbing, playback, keyframe creation/edit/delete and interpolation workflows on the native runtime. Ensure edits and exports preserve supported glTF animation data. Existing V1 playback controls are a starting point; timeline authoring remains future work.
 
-The current v1.1.2 release provides a private local MCP surface of 20 tools:
-- Read-only scene, object, animation and material inspection, plus on-demand viewport screenshots.
-- View-only camera, shading, selection and animation playback controls.
-- Approval-gated transforms, visibility, rename, PBR material edits, duplicate/delete, undo/redo and GLB copy export with optional Meshopt compression.
-- The existing authenticated loopback bridge and optional loopback-only Streamable HTTP transport remain the security boundary. No public hosted MCP endpoint or arbitrary filesystem/shell tools are introduced.
+### V2.3 — Modeling and quick adjustments
 
-The browser demo remains a separate same-page API; this release does not claim that it is an MCP host.
+Add practical model-adjustment workflows for common GLB tasks without recreating a full DCC suite. Prioritize non-destructive, undoable operations and content-preserving export. Advanced sculpting and deep topology editing are not assumed to be in scope.
 
-## Phase 4D — scoped V2 editor workflows
+### V2.4 — Physics and simulation
 
-The current v1.1.2 release implements a focused set of V2 editor workflows:
-- Undoable scene commands for transforms, visibility, rename, material edits, object duplication/deletion and hierarchy reparenting.
-- Drag-and-drop scene hierarchy editing with world-transform preservation for standard TRS hierarchies.
-- Animation clip inspection and playback controls.
-- Workspace/editor foundations, browser smoke coverage and Windows packaged-app validation.
+Explore lightweight physics/simulation after the native runtime and core workspace are stable. Scope must be driven by concrete user tasks, performance budgets and format interoperability; this is not a commitment to a full simulation suite.
 
-This does not complete all of V2. Timeline authoring, advanced mesh modeling, physics/simulation, plugin/runtime architecture and ecosystem workflows remain future work.
+### V2.5 — Plugin and extension architecture
 
-## Windows release validation
+Design a secure, versioned extension boundary after core APIs stabilize. Consider permissions, isolation, compatibility, resource limits, startup cost and user control. Extensions must not burden the default viewer when not needed.
 
-The v1.1.2 Windows installer has passed the project release pipeline and the Windows desktop workflow has been accepted as working. The current installable desktop integration remains Windows-only. Native macOS/Linux applications and OS-level Open With/file-association support on those platforms remain a separate architecture and implementation phase.
+### V2.6 — Ecosystem and workflow
 
-## Lightweight native runtime research
+Evaluate reusable workflows, presets, asset interchange, automation and integrations. Keep the core application useful without accounts, hosted services or mandatory cloud dependencies.
 
-Separate from the V2 editing roadmap, we are investigating whether the current browser-hosted desktop experience can be made substantially lighter at the process and runtime level.
+### Future mobile direction
 
-The existing Windows launcher is written in Rust, but it hands the viewer URL to the system's default browser. That means a Rust launcher does not currently make the viewer a native Rust rendering application; browser process and memory overhead remain part of the experience.
+Android APK and iOS IPA are longer-term possibilities, not part of the initial V2 desktop commitment. Keep shared core logic and rendering abstractions portable where this does not compromise Windows/Linux/macOS. Mobile requires separate interaction, performance, packaging, touch and real-device validation. Do not promise APK/IPA availability until feasibility tests are complete.
 
-We are inviting the community to evaluate native Rust and other architectures, GPU/CPU workload boundaries, startup and memory optimization, and a reusable adaptive performance-aware subsystem.
+## Current experimental native prototype
 
-- [Research brief and architecture questions](docs/LIGHTWEIGHT_RUNTIME_RESEARCH.md)
-- [Community issue #42 — native runtime and resource efficiency](https://github.com/VeloraTech/GLB-Viewer/issues/42)
+The Rust prototype in [native/glb-viewer-rs](native/glb-viewer-rs/README.md) currently demonstrates a minimal Linux/X11 CPU-rendered viewer. It lacks important rendering features and broad platform support. Treat it as a technical spike and benchmark subject, not a production V2 implementation.
 
-No rewrite has been approved. A Rust implementation is one hypothesis, not a decision. Any experiment should happen on a dedicated branch while the stable viewer remains usable. Performance claims must be based on repeatable benchmarks.
+See the [native runtime research brief](docs/LIGHTWEIGHT_RUNTIME_RESEARCH.md) and [issue #42](https://github.com/VeloraTech/GLB-Viewer/issues/42).
 
-## Later possibilities
+## V1 capabilities to reuse or deliberately reimplement
 
-These remain longer-term ideas rather than commitments:
-- Native macOS and Linux file-opening integrations.
-- A properly validated offline-installable browser experience.
-- More capable multi-model workflows.
-- Additional format support if it can be delivered without compromising the focused experience.
+V1 already includes OBJ/STL import and geometry-only export in the full local viewer; opt-in lossless Meshopt compression for eligible GLB export streams; and a private local MCP surface of 20 tools for inspection, animation playback, material edits, hierarchy operations, undo/redo and approved GLB copy export. Draco and KTX2/Basis remain import/decode paths; compressed Draco/KTX2 export is not claimed.
 
-## How we decide what ships
+These are delivered V1 capabilities, not unfinished V2 prerequisites. Reuse or deliberately reimplement them in V2 where appropriate.
 
-Before committing to a feature, we want to understand:
-1. The real user task and how frequently it occurs.
-2. Whether the workflow can remain simple and discoverable.
-3. Its CPU, RAM, GPU, storage, startup, and maintenance costs.
-4. Whether it preserves model content and local-first behavior.
-5. How it will be tested on modest hardware.
-
-## Help shape the roadmap
-
-Specific feedback is more useful than a feature wishlist. Describe what you were trying to do, what slowed you down, and what result you expected.
-
-- [Open an issue](https://github.com/VeloraTech/GLB-Viewer/issues)
-- [Join the lightweight runtime research](https://github.com/VeloraTech/GLB-Viewer/issues/42)
-- [Contribute](CONTRIBUTING.md)
-
-**Guiding principle:** make the common task simple, keep resource costs visible, and do not add complexity without a clear user benefit.
+**Guiding principle:** build the lightweight native foundation first, measure continuously, then add editor power without sacrificing responsiveness or broad hardware support.

@@ -52,3 +52,14 @@ The `PerformanceMonitor` tests verify bounded frame sampling, p95/average calcul
 - The desktop render loop is paused while the viewer tab is hidden and restarted with a fresh clock delta when the tab becomes visible again.
 - The homepage hero defers its Three.js import until it approaches the viewport, cancels pending animation frames while offscreen or the tab is hidden, and resumes without duplicate loops.
 - The desktop viewer retains its full editor dependency set; splitting its editor modules is a separate change because its controls and scene lifecycle are coupled.
+
+
+## V2 native runtime benchmark track
+
+V2 starts with a standalone desktop application targeting Windows, Linux and macOS. The V1 browser-based desktop workflow is the reference baseline. Benchmark the native application continuously while it is being built; do not wait until the runtime is considered finished.
+
+For each OS and test machine, record cold start to first interactive frame, complete process tree/count, total resident memory, idle/peak CPU, GPU utilization/memory where reliable, time to first visible and interactive model, frame-time p50/p95 and spikes, shutdown/resource cleanup, and visual/functional correctness.
+
+Use the same model fixtures and comparable visual settings for V1 and native runs. Include constrained hardware, record OS/build/driver details, repeat runs and report medians plus ranges. Never describe the Linux CPU-renderer prototype as representative of a final GPU renderer. See [P1 benchmark specification](P1_BENCHMARKS.md) and [V2 native runtime research](LIGHTWEIGHT_RUNTIME_RESEARCH.md).
+
+Numerical acceptance thresholds must be set after the first repeatable V1 baseline is collected. Keep observed results, proposed targets and release acceptance criteria distinct.

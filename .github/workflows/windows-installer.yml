@@ -35,7 +35,7 @@ on:
       release_version:
         description: "Version to build (for example 1.1.0; do not include the v prefix)"
         required: true
-        default: "1.1.0"
+        default: "1.1.4"
         type: string
 
 permissions:

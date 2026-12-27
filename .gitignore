@@ -12,3 +12,6 @@ Thumbs.db
 IMG-20261109-WA9508.jpg
 read.md.txt
 build-info.txt
+
+# Locally staged Khronos validator runtime (installed by scripts/install-validator.*)
+gltf-validator/

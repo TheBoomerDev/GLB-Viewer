@@ -1,3 +1,29 @@
+## [v1.1.5] — 2026-12-19
+
+- Redesigns the viewport toolbar into labelled action groups with a compact collapsed rail.
+- Improves pan-mode cursor and active-state feedback.
+- Reworks skeleton, UV and geometry inspection summaries into aligned, readable layouts.
+- Adds browser and packaged-app regression coverage for the updated viewport and inspection workflows.
+
+PR: [#76](https://github.com/VeloraTech/GLB-Viewer/pull/76) · [Release](https://github.com/VeloraTech/GLB-Viewer/releases/tag/v1.1.5) · [Compare v1.1.4...v1.1.5](https://github.com/VeloraTech/GLB-Viewer/compare/v1.1.4...v1.1.5)
+
+## [v1.1.4] — 2026-12-18
+
+- Adds a collapsible viewport toolbar to give the model more room when the full action rail is not needed; the collapsed state is remembered locally.
+- Replaces ambiguous toolbar glyphs with action-specific SVG icons and accessible labels for screenshot, model opening, diagnostics, validation, export, projection, navigation and view controls.
+- Preserves dynamic action labels without removing their icons and adds regression coverage for toolbar collapse/expand, icon mapping and label updates.
+
+PR: [#75](https://github.com/VeloraTech/GLB-Viewer/pull/75) · [Compare v1.1.3...v1.1.4](https://github.com/VeloraTech/GLB-Viewer/compare/v1.1.3...v1.1.4)
+
+## [v1.1.3] — 2026-12-18
+
+- Restores pointer interaction in the Khronos validation dialog and keeps failed-run reports downloadable.
+- Adds local Windows and Linux installers for the pinned offline Khronos Validator runtime.
+- Improves the viewport toolbar with a compact icon-first layout, auto-selects an editable mesh when opening Materials, and presents model inspection values in a compact side-by-side grid.
+- Aligns product documentation, privacy disclosures and the five-question featured FAQ with the v1.1.2 product state.
+
+PRs: [#71](https://github.com/VeloraTech/GLB-Viewer/pull/71), [#73](https://github.com/VeloraTech/GLB-Viewer/pull/73) · [Release](https://github.com/VeloraTech/GLB-Viewer/releases/tag/v1.1.3) · [Compare v1.1.2...v1.1.3](https://github.com/VeloraTech/GLB-Viewer/compare/v1.1.2...v1.1.3)
+
 ## [v1.1.2] — 2026-12-17
 
 - Fixes Windows desktop startup by separating the MCP session-token value placeholder from the JavaScript token property name, preventing invalid injected JavaScript.

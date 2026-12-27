@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://veloratech.github.io/GLB-Viewer/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://veloratech.github.io/GLB-Viewer/privacy.html</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://veloratech.github.io/GLB-Viewer/guides/open-glb-files-online.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://veloratech.github.io/GLB-Viewer/guides/open-glb-files-windows.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://veloratech.github.io/GLB-Viewer/guides/glb-vs-gltf.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://veloratech.github.io/GLB-Viewer/llms.txt</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://veloratech.github.io/GLB-Viewer/llms-full.txt</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://veloratech.github.io/GLB-Viewer/product.json</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://veloratech.github.io/GLB-Viewer/agent-capabilities.json</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://veloratech.github.io/GLB-Viewer/agent-api.md</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://veloratech.github.io/GLB-Viewer/mcp-setup.md</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://veloratech.github.io/GLB-Viewer/performance-benchmarks.md</loc></url>
+  <url><loc>https://veloratech.github.io/GLB-Viewer/</loc><lastmod>2026-12-24</lastmod><changefreq>daily</changefreq></url>
+  <url><loc>https://veloratech.github.io/GLB-Viewer/privacy.html</loc><lastmod>2026-12-24</lastmod><changefreq>weekly</changefreq></url>
+  <url><loc>https://veloratech.github.io/GLB-Viewer/guides/open-glb-files-online.html</loc><lastmod>2026-12-24</lastmod><changefreq>weekly</changefreq></url>
+  <url><loc>https://veloratech.github.io/GLB-Viewer/guides/open-glb-files-windows.html</loc><lastmod>2026-12-24</lastmod><changefreq>weekly</changefreq></url>
+  <url><loc>https://veloratech.github.io/GLB-Viewer/guides/glb-vs-gltf.html</loc><lastmod>2026-12-24</lastmod><changefreq>weekly</changefreq></url>
+  <url><loc>https://veloratech.github.io/GLB-Viewer/llms.txt</loc><lastmod>2026-12-24</lastmod><changefreq>weekly</changefreq></url>
+  <url><loc>https://veloratech.github.io/GLB-Viewer/llms-full.txt</loc><lastmod>2026-12-24</lastmod><changefreq>weekly</changefreq></url>
+  <url><loc>https://veloratech.github.io/GLB-Viewer/product.json</loc><lastmod>2026-12-24</lastmod><changefreq>weekly</changefreq></url>
+  <url><loc>https://veloratech.github.io/GLB-Viewer/faq.json</loc><lastmod>2026-12-24</lastmod><changefreq>weekly</changefreq></url>
+  <url><loc>https://veloratech.github.io/GLB-Viewer/agent-capabilities.json</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://veloratech.github.io/GLB-Viewer/agent-api.md</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://veloratech.github.io/GLB-Viewer/mcp-setup.md</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://veloratech.github.io/GLB-Viewer/performance-benchmarks.md</loc><changefreq>weekly</changefreq></url>
 </urlset>

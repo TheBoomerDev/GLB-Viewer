@@ -1,113 +1,72 @@
-# Lightweight Native Runtime — Research Brief
+# V2 Native Runtime — Architecture and Benchmark Plan
 
-**Status:** Community exploration only. No rewrite has been approved, and no Rust renderer has been selected.
+**Status:** Approved product direction for V2 architecture work; implementation and platform decisions remain in progress. The standalone native application is the first V2 deliverable, not an optional experiment separate from the roadmap.
 
-Primary discussion: [Issue #42](https://github.com/VeloraTech/GLB-Viewer/issues/42).
+Primary discussion: [Issue #42](https://github.com/VeloraTech/GLB-Viewer/issues/42). Product phases: [ROADMAP.md](../ROADMAP.md).
 
-## Why investigate this?
+## Why native runtime comes first
 
-GLB Viewer is intended to make opening a 3D model much lighter than launching a full 3D production suite. The current Windows launcher is written in Rust, but it starts the user's default browser and serves the viewer through a loopback-only local HTTP server. The Rust launcher is not itself a native 3D rendering application.
+V1 is a browser-based viewer. Its Windows launcher is written in Rust, but it starts the user's default browser and serves the viewer through a loopback-only local HTTP server. The launcher is not a native 3D rendering application, and the browser process tree remains part of the runtime cost.
 
-That architecture is convenient and reuses the browser's WebGL implementation, but a small model preview may inherit browser startup, process, and memory overhead that is disproportionate to the task. We want to measure that cost and determine whether a smaller runtime is practical.
+V2 will add heavier capabilities: validated editor workspace, animation timelines and authoring, modeling, physics/simulation, plugins and ecosystem workflows. Adding those systems to an architecture whose startup, process and memory costs are not yet understood risks making the product unnecessarily heavy.
 
-## Target experience
+Therefore V2 starts with a genuinely standalone native application and a measurable lightweight foundation. Advanced editor systems follow only after the runtime is stable and its performance characteristics are understood.
 
-The minimal path should do only what is needed to:
+## Initial platform commitment
 
-1. Open a local GLB safely.
-2. Read and parse its data.
-3. Build the minimum scene representation.
-4. Render the model.
-5. Support essential camera movement (orbit, zoom, pan).
-6. Release file, CPU, and GPU resources cleanly when closed.
+The first desktop targets are **Windows, Linux and macOS**. These are V2 targets from the beginning, not a Windows-first product with Linux/macOS postponed until the end.
 
-Advanced editing, plugin discovery, exporters, complex panels, diagnostics, update checks, and other optional capabilities should not burden the critical path unless the user asks for them.
+Share model loading, scene, rendering and editor logic where practical. Isolate windowing, input, filesystem integration, packaging, updates and file associations behind platform boundaries. Evaluate windowing and rendering dependencies against all three desktop OSes before locking the architecture.
 
-## Architecture hypotheses to compare
+The current Rust/X11 Linux prototype is a starting point only. It does not establish that the selected stack is suitable for all three desktop OSes.
 
-### 1. Keep the browser renderer and reduce its footprint
+Android APK and iOS IPA are future possibilities. Keep portability in mind, but do not compromise desktop deliverables or claim mobile support until touch UX, graphics, packaging, power use and real-device performance have been validated separately.
 
-Investigate lazy-loading optional editor systems, avoiding eager module initialization, reducing assets and duplicated allocations, deferring background update work, and keeping the renderer's quality adaptive.
+## Benchmark in parallel with implementation
 
-This is the lowest-risk baseline and may provide meaningful improvements without a rewrite.
+The existing V1 browser-based desktop workflow is the reference baseline. Benchmark it before changing the runtime, then repeat the same measurements at each significant native milestone.
 
-### 2. Native Rust application
+Record cold startup to first interactive frame; process count and roles; total resident memory across the complete process tree; idle/peak CPU; GPU utilization/memory where reliable; GLB read/parse time; time to first visible model; frame-time p50/p95 and spikes during orbit/pan/zoom; editor responsiveness as features arrive; shutdown/resource cleanup; and correctness of geometry, hierarchy, transforms, materials, textures, animations and exports.
 
-Evaluate a native Rust window and rendering stack with a focused glTF loader and a small scene/camera layer. Candidate categories include:
-- Window creation and input.
-- glTF/GLB parsing and asset loading.
-- GPU abstraction or direct graphics API.
-- Shader and render-pipeline management.
-- Packaging, updates, crash handling, and Windows file association.
+### Fair comparison protocol
 
-A Rust language choice does not automatically make an application faster or smaller. Dependency footprint, runtime architecture, allocations, GPU upload strategy, and lifecycle management determine much of the result.
+- Use identical GLB fixtures, hardware, OS build, display resolution and comparable visual quality.
+- Record exact viewer commit, build configuration, drivers and power mode.
+- Separate cold and warm runs; measure the entire process tree, including browser/WebView children.
+- Run at least three times where practical and report median plus range.
+- Include constrained hardware (older dual-core CPU, 8 GB RAM, integrated graphics and HDD where available) and a recommended profile.
+- Record model size, geometry count, texture dimensions, materials and animation complexity.
+- Publish failed tests and limitations as well as successful measurements.
 
-### 3. WebView-hosted Rust application
+Do not invent numeric performance targets before the V1 baseline exists. Use the baseline to set realistic acceptance thresholds.
 
-A Rust desktop shell can improve integration and packaging, but a WebView still uses a browser engine and may start multiple related processes. It must be benchmarked as a WebView architecture, not assumed to remove Chromium overhead.
+## Runtime architecture questions
 
-### 4. Hybrid or reusable runtime components
+Evaluate native Rust, a hybrid native shell and a lighter browser runtime against measured startup, process, memory, performance, feature fidelity and maintenance costs. Rust is a candidate implementation language, not proof of low memory or high performance. A WebView still includes browser-engine processes and must be benchmarked as such.
 
-A minimal native viewing core could coexist with optional web/editor tooling. Separately, the existing adaptive performance and hardware-signal work may become a reusable module that multiple applications can consume.
+## Rendering and feature foundation
 
-## CPU/GPU responsibility boundaries
+Progress in validated increments: reliable GLB/glTF parsing and scene transforms; correct primitive handling, camera controls and clipping; materials, textures, color spaces, lighting and PBR; skinning, skeletal animation, morph targets and playback; resource management and asynchronous loading; export and content-preservation checks.
 
-Potential CPU responsibilities:
-- File I/O and streaming.
-- GLB container and JSON parsing.
-- Scene graph and transform updates.
-- Resource lifetime and memory budgeting.
-- Work scheduling, capability discovery, and policy decisions.
-- Decompression and preparation steps where CPU libraries are appropriate.
+The current prototype renders only a subset of geometry with flat/base-color shading. Its CPU z-buffer renderer is an early spike, not a commitment that production rendering remains CPU-based. Compare GPU approaches and profile transfer/synchronization costs.
 
-Potential GPU responsibilities:
-- Rasterization and shading.
-- Texture sampling and standard rendering pipelines.
-- Carefully selected compute work when it is large and parallel enough to justify dispatch and synchronization costs.
+## Adaptive performance and hardware signals
 
-This is not a fixed design. Small models may be faster when kept simple on the CPU and sent through a conventional GPU render path. Uploads, synchronization, readbacks, and compute dispatch can cost more than the work itself. Profile before moving tasks to the GPU.
+NativeRelay and adaptive quality remain optional. The viewer must open models when hardware discovery is unavailable or incomplete. Separate capability inputs, measured runtime signals and bounded quality recommendations. Use safe defaults, tolerate missing data, avoid oscillation, remain testable without a GPU and do not transmit model/hardware information remotely by default.
 
-## Adaptive performance layer
+## Risks and guardrails
 
-A possible reusable component could separate three concerns:
+- Keep V1 stable while V2 is developed on dedicated branches.
+- Do not treat the Linux prototype as production-ready or cross-platform.
+- Do not select a graphics stack before checking Windows, Linux and macOS.
+- Do not add animation timelines, physics or plugin loading before runtime and core workspace validation.
+- Keep optional systems lazy-loaded or isolated so basic viewing remains lightweight.
+- Preserve local-first file handling.
+- Treat Android/iOS as future feasibility work, not desktop V2 release blockers.
+- Do not claim performance gains without repeatable measurements.
 
-1. **Capability inputs:** available CPU/RAM/GPU information, graphics API limits, driver constraints, and application-specific runtime observations.
-2. **Measurement:** frame time, load time, memory pressure, queue depth, resource counts, and responsiveness.
-3. **Policy output:** recommended quality level, pixel ratio, optional effects, background-work limits, and workload scheduling hints.
+## Decision gate
 
-The component should expose recommendations or constrained policies rather than silently taking ownership of application resources. It should:
-- Work with incomplete capability data.
-- Have a safe baseline when hardware discovery is unavailable.
-- Avoid sending model or hardware information remotely by default.
-- Avoid oscillation from noisy readings (hysteresis and bounded adjustment).
-- Be testable without a GPU or platform-specific APIs.
-- Keep the core viewing path independent of optional hardware integrations.
+After initial native rendering milestones, compare the results with V1 and document runtime performance on each OS, feature/visual fidelity, packaging and maintenance cost, and whether native Rust, hybrid or lighter browser runtime best meets the product goals.
 
-## Benchmark before choosing
-
-Compare the current viewer and each prototype on the same hardware and GLB fixtures. Record:
-- Cold start to first interactive frame.
-- Total process count and process-tree resident memory.
-- Idle CPU after loading.
-- Peak CPU, RAM, and GPU memory.
-- Small, medium, and large GLB load times.
-- Frame-time distribution during orbit and zoom.
-- Shutdown and resource-release behavior.
-- Visual correctness and supported GLB features.
-
-Use repeatable runs and report median plus range. Do not claim total system memory from a renderer-only counter. See [P1 benchmark protocol](P1_BENCHMARKS.md).
-
-## Constraints and migration safety
-
-- The stable application remains on `main`; disruptive architecture experiments belong on dedicated branches.
-- Do not remove the current browser viewer until a prototype has demonstrated a clear advantage and equivalent required behavior.
-- Preserve the Windows Open With experience and local-only model handling.
-- Avoid making a tiny preview load advanced editing systems.
-- Keep NativeRelay and adaptive performance enhancements optional; missing hardware signals must not prevent viewing.
-- Define compatibility, packaging, update, accessibility, and support costs alongside raw performance.
-
-## Open questions
-
-The issue discussion is the place to propose libraries, share measured results, critique the architecture, and volunteer for prototypes: [GLB Viewer issue #42](https://github.com/VeloraTech/GLB-Viewer/issues/42).
-
-A successful outcome might be a native GLB viewer, a hybrid app, a lighter browser implementation, or a reusable adaptive runtime shared across projects. The goal is measurable resource efficiency, not a rewrite for its own sake.
+The goal is a lightweight, reliable, cross-platform standalone viewer that can support a capable editor without imposing unnecessary cost on basic model viewing.

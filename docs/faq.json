@@ -1,6 +1,6 @@
 {
   "name": "GLB Viewer FAQ",
-  "version": "1.1.2",
+  "version": "1.1.5",
   "questions": [
     {
       "category": "Getting started",
@@ -10,7 +10,7 @@
     {
       "category": "Desktop vs browser",
       "question": "What is the difference between the browser viewer and Windows desktop viewer?",
-      "answer": "The website viewer is a quick browser-based preview with a focused set of scene tools. The 64-bit Windows installer adds a Start menu launcher and an Open With option for .glb files, then opens the fuller local editor in your default browser. The Windows viewer also imports OBJ and STL, supports undoable scene and hierarchy editing, animation playback, supported PBR material edits, diagnostics, command search and GLB/OBJ/STL export."
+      "answer": "The website viewer is a quick browser-based preview with a focused set of scene tools. The 64-bit Windows installer adds a Start menu launcher and an Open With option for .glb files, then opens the fuller local editor in your default browser. The desktop toolbar can be collapsed to a compact strip and uses action-specific icons. The Windows viewer also imports OBJ and STL, supports undoable scene and hierarchy editing, animation playback, supported PBR material edits, diagnostics, command search and GLB/OBJ/STL export."
     },
     {
       "category": "Privacy & offline use",

@@ -47,3 +47,59 @@ test('zoom controls are visible, labelled, bounded and available through command
   assert.match(viewerSource, /Maximum zoom is 300%/);
   assert.match(viewerSource, /Minimum zoom is 25%/);
 });
+
+test('viewport toolbar can be collapsed and expanded accessibly', () => {
+  assert.match(viewerSource, /id="toolbar-toggle"[^>]*aria-expanded="true"[^>]*aria-controls="toolbar-actions"/);
+  assert.match(viewerSource, /function setToolbarCollapsed\(collapsed\)/);
+  assert.match(viewerSource, /toolbar\.classList\.toggle\('is-collapsed',collapsed\)/);
+  assert.match(viewerSource, /glb-viewer-toolbar-collapsed/);
+  assert.match(viewerSource, /aria-label',collapsed\?'Expand toolbar':'Collapse toolbar'/);
+});
+
+test('viewport toolbar uses semantic SVG icons for each action', () => {
+  assert.match(viewerSource, /'screenshot':'<path d="M4 7h3/);
+  assert.match(viewerSource, /'file-picker-btn':'<path d="M3 7/);
+  assert.match(viewerSource, /'validate-model-btn':'<path d="m5 12/);
+  assert.match(viewerSource, /'export-glb-btn':'<path d="M12 3v12/);
+  assert.match(viewerSource, /'projection-toggle':'<path d="M3 7/);
+  assert.match(viewerSource, /toolbar-action-icon/);
+});
+
+test('dynamic toolbar labels update without replacing their SVG icons', () => {
+  assert.match(viewerSource, /function setToolbarButtonLabel\(id,label\)/);
+  assert.match(viewerSource, /setToolbarButtonLabel\('projection-toggle'/);
+  assert.match(viewerSource, /setToolbarButtonLabel\('bg-toggle'/);
+  assert.match(viewerSource, /setToolbarButtonLabel\('orbit-preview-btn'/);
+  assert.match(viewerSource, /const labelNode=button\?\.querySelector\('\.toolbar-action-label'\)/);
+  assert.match(viewerSource, /if\(labelNode\)labelNode\.textContent=label/);
+  assert.match(viewerSource, /button\.replaceChildren\(icon,text\)/);
+  const labelUpdater = viewerSource.match(/function setToolbarButtonLabel\(id,label\) \{([\s\S]*?)\n\}/)?.[1] || '';
+  assert.match(labelUpdater, /labelNode\.textContent=label/);
+  assert.doesNotMatch(labelUpdater, /button\.textContent\s*=|button\.replaceChildren\(/);
+});
+
+test('viewport toolbar is a grouped tool dock with a useful expanded and compact state', () => {
+  for (const group of ['File','Export','Camera','Interaction','Utilities']) {
+    assert.match(viewerSource, new RegExp('class="toolbar-group" aria-label="'+group+'"'));
+  }
+  assert.match(viewerSource, /#toolbar \{[^}]*width:204px/s);
+  assert.match(viewerSource, /#toolbar\.is-collapsed \{ width:48px; \}/);
+  assert.match(viewerSource, /querySelectorAll\('#toolbar-actions button\[data-toolbar-action\]'\)/);
+});
+
+test('pan mode changes the viewport cursor and preserves its semantic icon', () => {
+  assert.match(viewerSource, /#canvas\.pan-mode \{ cursor:grab; \}/);
+  assert.match(viewerSource, /#canvas\.pan-mode:active \{ cursor:grabbing; \}/);
+  assert.match(viewerSource, /renderer\.domElement\.classList\.toggle\('pan-mode',panMode\)/);
+  assert.match(viewerSource, /setToolbarButtonLabel\('pan-mode-btn',panMode\?/);
+  assert.doesNotMatch(viewerSource, /button\.classList\.toggle\('active',panMode\); button\.textContent=/);
+});
+
+test('inspect tab uses aligned label-value rows across its data sections', () => {
+  assert.match(viewerSource, /id="skeleton-summary" class="inspect-detail-list"/);
+  assert.match(viewerSource, /id="uv-summary" class="inspect-detail-list"/);
+  assert.match(viewerSource, /className='inspect-detail-list'/);
+  assert.match(viewerSource, /\['Geometry type',detail\.geometryType\]/);
+  assert.match(viewerSource, /\['Attributes',flags\.join/);
+  assert.match(viewerSource, /\.inspect-detail-list \{ display:grid; grid-template-columns/);
+});

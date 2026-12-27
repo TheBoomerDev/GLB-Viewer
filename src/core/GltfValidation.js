@@ -58,7 +58,7 @@ export function loadKhronosValidator() {
       return validator;
     }).catch((error) => {
       validatorPromise = null;
-      throw new Error('The offline Khronos Validator is not installed yet. Allow the viewer updater to finish, then try again. ' + (error?.message || ''));
+      throw new Error('The local Khronos glTF Validator runtime is missing or could not be loaded. In a source checkout, run scripts/install-validator.ps1 on Windows or scripts/install-validator.sh on Linux/macOS. In the installed desktop app, relaunch after the updater finishes. ' + (error?.message || ''));
     });
   }
   return validatorPromise;
